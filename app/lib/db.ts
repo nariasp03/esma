@@ -51,6 +51,7 @@ export type Reserva = {
   estado: string;
   confirmada_clienta: boolean;
   token: string | null;
+  gcal_event_id?: string | null;
 };
 
 let tablaLista = false;
@@ -124,6 +125,23 @@ async function ensureTable() {
   await pool.query(
     `ALTER TABLE reservas ADD COLUMN IF NOT EXISTS nota_reagenda TEXT;`,
   );
+  // ID del evento en Google Calendar (para actualizar/borrar la cita ahí).
+  await pool.query(
+    `ALTER TABLE reservas ADD COLUMN IF NOT EXISTS gcal_event_id TEXT;`,
+  );
+  // Bloqueos de horario que pone el admin (cuando no puede trabajar): un rango
+  // de horas en una fecha, o el día completo. Se restan de la disponibilidad.
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS bloqueos (
+      id SERIAL PRIMARY KEY,
+      creado_en TIMESTAMPTZ NOT NULL DEFAULT now(),
+      fecha DATE NOT NULL,
+      hora_inicio TEXT NOT NULL DEFAULT '',
+      hora_fin TEXT NOT NULL DEFAULT '',
+      todo_el_dia BOOLEAN NOT NULL DEFAULT false,
+      motivo TEXT
+    );
+  `);
   tablaLista = true;
 }
 
@@ -367,11 +385,90 @@ export async function ocupadosDelDia(
      WHERE fecha_cita = $1 AND estado <> 'Cancelada' AND id <> $2`,
     [fecha, excluirId],
   );
-  return res.rows.map((r) => {
+  const citas = res.rows.map((r) => {
     const [h, m] = r.hora_cita.split(":").map(Number);
     const inicio = h * 60 + m;
     return { inicio, fin: inicio + r.duracion_min };
   });
+  // A las citas les sumamos los BLOQUEOS del admin, para que la disponibilidad
+  // tampoco ofrezca esos horarios.
+  const bloqueos = await bloqueosDelDia(fecha);
+  return [...citas, ...bloqueos];
+}
+
+// ----- Bloqueos de horario (los pone el admin cuando no puede trabajar) -----
+
+export type Bloqueo = {
+  id: number;
+  fecha: string;
+  hora_inicio: string;
+  hora_fin: string;
+  todo_el_dia: boolean;
+  motivo: string | null;
+};
+
+// Bloqueos de un día como rangos en minutos (para restarlos de la disponibilidad).
+export async function bloqueosDelDia(
+  fecha: string,
+): Promise<{ inicio: number; fin: number }[]> {
+  await ensureTable();
+  const res = await pool.query<{
+    hora_inicio: string;
+    hora_fin: string;
+    todo_el_dia: boolean;
+  }>(
+    `SELECT hora_inicio, hora_fin, todo_el_dia FROM bloqueos WHERE fecha = $1`,
+    [fecha],
+  );
+  return res.rows.map((b) => {
+    if (b.todo_el_dia) return { inicio: 0, fin: 24 * 60 };
+    const [hi, mi] = b.hora_inicio.split(":").map(Number);
+    const [hf, mf] = b.hora_fin.split(":").map(Number);
+    return { inicio: hi * 60 + mi, fin: hf * 60 + mf };
+  });
+}
+
+export async function listarBloqueos(): Promise<Bloqueo[]> {
+  await ensureTable();
+  const r = await pool.query<Bloqueo>(
+    `SELECT id, to_char(fecha, 'YYYY-MM-DD') AS fecha, hora_inicio, hora_fin,
+            todo_el_dia, motivo
+     FROM bloqueos WHERE fecha >= CURRENT_DATE
+     ORDER BY fecha, hora_inicio`,
+  );
+  return r.rows;
+}
+
+export async function crearBloqueo(
+  fecha: string,
+  horaInicio: string,
+  horaFin: string,
+  todoElDia: boolean,
+  motivo: string | null,
+): Promise<Bloqueo> {
+  await ensureTable();
+  const r = await pool.query<Bloqueo>(
+    `INSERT INTO bloqueos (fecha, hora_inicio, hora_fin, todo_el_dia, motivo)
+     VALUES ($1,$2,$3,$4,$5)
+     RETURNING id, to_char(fecha, 'YYYY-MM-DD') AS fecha, hora_inicio, hora_fin,
+               todo_el_dia, motivo`,
+    [
+      fecha,
+      todoElDia ? "" : horaInicio,
+      todoElDia ? "" : horaFin,
+      todoElDia,
+      motivo,
+    ],
+  );
+  return r.rows[0];
+}
+
+export async function borrarBloqueo(id: number): Promise<boolean> {
+  await ensureTable();
+  const r = await pool.query("DELETE FROM bloqueos WHERE id = $1 RETURNING id", [
+    id,
+  ]);
+  return (r.rowCount ?? 0) > 0;
 }
 
 export async function getReservaPorToken(
@@ -384,7 +481,7 @@ export async function getReservaPorToken(
             servicios, total, anticipo,
             to_char(fecha_cita, 'YYYY-MM-DD') AS fecha_cita,
             hora_cita, duracion_min, comprobante, metodo_pago, estado,
-            confirmada_clienta, token
+            confirmada_clienta, token, gcal_event_id
      FROM reservas WHERE token = $1`,
     [token],
   );
@@ -516,11 +613,23 @@ export async function getReservaPorId(id: number): Promise<Reserva | null> {
             servicios, total, anticipo,
             to_char(fecha_cita, 'YYYY-MM-DD') AS fecha_cita,
             hora_cita, duracion_min, comprobante, metodo_pago, estado,
-            confirmada_clienta, token
+            confirmada_clienta, token, gcal_event_id
      FROM reservas WHERE id = $1`,
     [id],
   );
   return r.rows[0] ?? null;
+}
+
+// Guarda el id del evento de Google Calendar en la cita.
+export async function guardarGcalEventId(
+  id: number,
+  eventId: string | null,
+): Promise<void> {
+  await ensureTable();
+  await pool.query("UPDATE reservas SET gcal_event_id = $1 WHERE id = $2", [
+    eventId,
+    id,
+  ]);
 }
 
 export async function actualizarEstadoReserva(

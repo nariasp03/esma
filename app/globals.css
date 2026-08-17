@@ -16,6 +16,26 @@
   /* Tipografía */
   --font-display: var(--font-playfair);
   --font-sans: var(--font-inter);
+
+  /* Pista animada (anillo pulsante) para invitar a abrir un desplegable */
+  --animate-pista: pista 1.7s ease-in-out infinite;
+}
+
+@keyframes pista {
+  0% {
+    transform: scale(0.45);
+    opacity: 0.5;
+  }
+  100% {
+    transform: scale(1.8);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-pista {
+    animation: none;
+  }
 }
 
 body {

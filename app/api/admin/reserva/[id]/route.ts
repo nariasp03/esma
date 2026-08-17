@@ -9,6 +9,10 @@ import {
   ocupadosDelDia,
 } from "@/app/lib/db";
 import { slotsDisponibles, estaAbierto } from "@/app/lib/disponibilidad";
+import {
+  actualizarEventoCalendar,
+  borrarEventoCalendar,
+} from "@/app/lib/calendar";
 
 // PATCH /api/admin/reserva/[id]
 // Acciones: aprobar | rechazar | completar | cancelar | reagendar | enterada
@@ -64,6 +68,7 @@ export async function PATCH(
 
   if (accion === "cancelar") {
     await actualizarEstadoReserva(id, "Cancelada");
+    if (reserva.gcal_event_id) await borrarEventoCalendar(reserva.gcal_event_id);
     return NextResponse.json({ ok: true, estado: "Cancelada" });
   }
 
@@ -84,6 +89,17 @@ export async function PATCH(
       );
     }
     await reagendarReservaPorId(id, fecha, hora);
+    // Actualizamos el evento del Google Calendar a la nueva fecha/hora (si existe).
+    if (reserva.gcal_event_id) {
+      await actualizarEventoCalendar(reserva.gcal_event_id, {
+        nombre: reserva.nombre,
+        whatsapp: reserva.whatsapp,
+        servicios: reserva.servicios,
+        fecha_cita: fecha,
+        hora_cita: hora,
+        duracion_min: reserva.duracion_min,
+      });
+    }
     return NextResponse.json({ ok: true, fecha, hora });
   }
 

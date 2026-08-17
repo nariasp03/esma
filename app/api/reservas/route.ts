@@ -4,9 +4,11 @@ import {
   ocupadosDelDia,
   getClientePorId,
   yaUsoDescuentoCumple,
+  guardarGcalEventId,
 } from "@/app/lib/db";
 import { slotsDisponibles, estaAbierto } from "@/app/lib/disponibilidad";
 import { avisarNuevaReserva } from "@/app/lib/notificar";
+import { crearEventoCalendar } from "@/app/lib/calendar";
 import { DESCUENTO_CUMPLE } from "@/app/lib/servicios";
 
 // POST /api/reservas — guarda una reserva nueva (desde el formulario público).
@@ -58,7 +60,7 @@ export async function POST(request: Request) {
     // Descuento de cumpleaños: 10% si la cita es en su mes de cumpleaños y no lo
     // ha usado ya ese mes.
     let descuento = 0;
-    if (clienteId) {
+    if (clienteId && b.aplicar_descuento_cumple === true) {
       const cliente = await getClientePorId(clienteId);
       if (cliente?.fecha_nacimiento) {
         const mesCumple = Number(cliente.fecha_nacimiento.split("-")[1]);
@@ -100,6 +102,18 @@ export async function POST(request: Request) {
       anticipo,
       nota: s(b.nota) || null,
     });
+
+    // Creamos el evento en Google Calendar (si está configurado). Best-effort:
+    // si Google no está configurado o falla, no rompe la reserva.
+    const eventId = await crearEventoCalendar({
+      nombre,
+      whatsapp,
+      servicios: s(b.servicios),
+      fecha_cita,
+      hora_cita,
+      duracion_min,
+    });
+    if (eventId) await guardarGcalEventId(id, eventId);
 
     return NextResponse.json({ ok: true, id, token });
   } catch {

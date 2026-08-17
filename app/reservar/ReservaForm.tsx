@@ -70,6 +70,8 @@ export default function ReservaForm({
   const [error, setError] = useState("");
   const [enviando, setEnviando] = useState(false);
   const [enviado, setEnviado] = useState(false);
+  // La clienta decide si usa su descuento de cumpleaños en ESTA cita.
+  const [aplicarDescuento, setAplicarDescuento] = useState(false);
 
   const elegidos = servicios.filter((s) => seleccion.includes(s.nombre));
   const totalPrecio = elegidos.reduce((a, s) => a + s.precio, 0);
@@ -95,9 +97,10 @@ export default function ReservaForm({
     };
   }, [fecha]);
 
-  const descuento = descuentoAplica
-    ? Math.round((totalPrecio * DESCUENTO_CUMPLE) / 100)
-    : 0;
+  const descuento =
+    descuentoAplica && aplicarDescuento
+      ? Math.round((totalPrecio * DESCUENTO_CUMPLE) / 100)
+      : 0;
   const totalFinal = totalPrecio - descuento;
   const anticipo = Math.round(totalFinal / 2);
 
@@ -233,6 +236,7 @@ export default function ReservaForm({
           duracion_min: totalMin,
           comprobante: comprobanteData,
           nota,
+          aplicar_descuento_cumple: descuentoAplica && aplicarDescuento,
         }),
       });
       const data = await r.json().catch(() => ({}));
@@ -523,6 +527,7 @@ export default function ReservaForm({
               onChange={(v) => {
                 setFecha(v);
                 setHora("");
+                setAplicarDescuento(false);
               }}
               minDate={min}
               maxDate={max}
@@ -576,6 +581,26 @@ export default function ReservaForm({
               </li>
             ))}
           </ul>
+
+          {descuentoAplica && (
+            <label className="mt-3 flex cursor-pointer items-start gap-2 rounded-xl border border-wine/40 bg-wine/5 px-3 py-2 text-sm">
+              <input
+                type="checkbox"
+                checked={aplicarDescuento}
+                onChange={(e) => setAplicarDescuento(e.target.checked)}
+                className="mt-0.5 h-4 w-4 accent-wine"
+              />
+              <span className="text-ink">
+                Usar mi{" "}
+                <strong className="text-wine">
+                  descuento de cumpleaños ({DESCUENTO_CUMPLE}%)
+                </strong>{" "}
+                en esta cita. Solo puedes usarlo en una cita de tu mes
+                cumpleañero.
+              </span>
+            </label>
+          )}
+
           <div className="mt-3 space-y-1 border-t border-line pt-3 text-sm">
             <div className="flex justify-between text-muted">
               <span>Duración total</span>

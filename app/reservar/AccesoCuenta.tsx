@@ -11,6 +11,7 @@ export default function AccesoCuenta() {
   const [modo, setModo] = useState<"entrar" | "crear">("entrar");
   const [nombre, setNombre] = useState("");
   const [telefono, setTelefono] = useState("");
+  const [telefonoConfirm, setTelefonoConfirm] = useState("");
   const [nacimiento, setNacimiento] = useState("");
   const [error, setError] = useState("");
   const [cargando, setCargando] = useState(false);
@@ -18,6 +19,16 @@ export default function AccesoCuenta() {
   async function enviar(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setError("");
+    // Al crear cuenta, el WhatsApp debe coincidir en los dos campos (evita
+    // errores de dedo, ya que el teléfono es la identidad de la cuenta).
+    if (modo === "crear") {
+      const t1 = telefono.replace(/\D/g, "");
+      const t2 = telefonoConfirm.replace(/\D/g, "");
+      if (t1 !== t2) {
+        setError("Los números de WhatsApp no coinciden. Verifícalos.");
+        return;
+      }
+    }
     setCargando(true);
     try {
       const url = modo === "crear" ? "/api/cuenta/crear" : "/api/cuenta/entrar";
@@ -60,6 +71,7 @@ export default function AccesoCuenta() {
             onClick={() => {
               setModo(m);
               setError("");
+              setTelefonoConfirm("");
             }}
             className={`flex-1 rounded-full px-4 py-2 text-sm font-semibold transition-colors ${
               modo === m ? "bg-wine text-white" : "text-ink hover:bg-beige"
@@ -93,6 +105,21 @@ export default function AccesoCuenta() {
             className={cls}
           />
         </div>
+        {modo === "crear" && (
+          <div>
+            <label className="text-sm font-medium">Confirma tu WhatsApp</label>
+            <input
+              type="tel"
+              inputMode="numeric"
+              value={telefonoConfirm}
+              onChange={(e) =>
+                setTelefonoConfirm(e.target.value.replace(/[^\d\s-]/g, ""))
+              }
+              placeholder="Escríbelo de nuevo"
+              className={cls}
+            />
+          </div>
+        )}
         {modo === "crear" && (
           <div>
             <label className="text-sm font-medium">Fecha de nacimiento</label>

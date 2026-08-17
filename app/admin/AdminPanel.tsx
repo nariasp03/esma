@@ -10,6 +10,7 @@ import AlertIcon from "@/app/components/AlertIcon";
 import CloseIcon from "@/app/components/CloseIcon";
 import ClienteModal from "./ClienteModal";
 import MenuAccion from "./MenuAccion";
+import Bloqueos from "./Bloqueos";
 import { nombreDia, rangoFechas, formatearFecha } from "@/app/lib/disponibilidad";
 
 const colorEstado: Record<string, string> = {
@@ -59,6 +60,7 @@ export default function AdminPanel({
 }) {
   const router = useRouter();
   const [reservas, setReservas] = useState(reservasIniciales);
+  const [vista, setVista] = useState<"citas" | "bloqueos">("citas");
   const [filtro, setFiltro] = useState<Filtro>("Próximas citas");
   const [busqueda, setBusqueda] = useState("");
   const [comprobanteId, setComprobanteId] = useState<number | null>(null);
@@ -159,8 +161,10 @@ export default function AdminPanel({
     <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6 sm:py-10">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="font-display text-3xl font-bold text-wine">Citas</h1>
-          <p className="text-sm text-muted">Panel de administración de esma</p>
+          <h1 className="font-display text-3xl font-bold text-wine">
+            Hola, Martha
+          </h1>
+          <p className="text-sm text-muted">Tu panel de esma</p>
         </div>
         <button
           onClick={salir}
@@ -170,6 +174,26 @@ export default function AdminPanel({
         </button>
       </div>
 
+      {/* Cambiar entre Citas y Bloquear horarios */}
+      <div className="mt-5 inline-flex rounded-full border border-line p-1">
+        {(["citas", "bloqueos"] as const).map((v) => (
+          <button
+            key={v}
+            type="button"
+            onClick={() => setVista(v)}
+            className={`rounded-full px-4 py-2 text-sm font-semibold transition-colors ${
+              vista === v ? "bg-wine text-white" : "text-ink hover:bg-beige"
+            }`}
+          >
+            {v === "citas" ? "Citas" : "Bloquear horarios"}
+          </button>
+        ))}
+      </div>
+
+      {vista === "bloqueos" && <Bloqueos />}
+
+      {vista === "citas" && (
+        <>
       {/* Aviso "Por revisar" en rojo: categorías con citas que requieren
           atención. Se ve en celular y en compu, y al tocarlas filtra. */}
       {ATENCION.some((f) => contar(f) > 0) && (
@@ -316,6 +340,8 @@ export default function AdminPanel({
         </div>
       ) : (
         <div className="mt-6 space-y-4">{visibles.map((r) => renderCard(r))}</div>
+      )}
+        </>
       )}
 
       {comprobanteId !== null && (

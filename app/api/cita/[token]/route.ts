@@ -7,6 +7,10 @@ import {
 } from "@/app/lib/db";
 import { slotsDisponibles, estaAbierto } from "@/app/lib/disponibilidad";
 import { avisarReagenda, avisarCancelacion } from "@/app/lib/notificar";
+import {
+  actualizarEventoCalendar,
+  borrarEventoCalendar,
+} from "@/app/lib/calendar";
 
 // PATCH /api/cita/[token] — { accion: "cancelar" } o { accion: "reagendar", fecha, hora }
 export async function PATCH(
@@ -35,6 +39,8 @@ export async function PATCH(
   if (accion === "cancelar") {
     const motivo = typeof body.motivo === "string" ? body.motivo.trim() : "";
     await cancelarReserva(token, motivo || null);
+    // Borramos el evento del Google Calendar (si existe).
+    if (reserva.gcal_event_id) await borrarEventoCalendar(reserva.gcal_event_id);
     // Avisamos al admin por WhatsApp (si CallMeBot está configurado).
     await avisarCancelacion({
       nombre: reserva.nombre,
@@ -67,6 +73,17 @@ export async function PATCH(
     }
     const nota = typeof body.nota === "string" ? body.nota.trim() : "";
     await reagendarReserva(token, fecha, hora, nota || null);
+    // Actualizamos el evento del Google Calendar a la nueva fecha/hora (si existe).
+    if (reserva.gcal_event_id) {
+      await actualizarEventoCalendar(reserva.gcal_event_id, {
+        nombre: reserva.nombre,
+        whatsapp: reserva.whatsapp,
+        servicios: reserva.servicios,
+        fecha_cita: fecha,
+        hora_cita: hora,
+        duracion_min: reserva.duracion_min,
+      });
+    }
     // Avisamos al administrador por WhatsApp (si CallMeBot está configurado).
     // La clienta no ve nada de esto.
     await avisarReagenda({

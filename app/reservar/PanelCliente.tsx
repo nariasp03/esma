@@ -93,6 +93,15 @@ export default function PanelCliente({
               Tu cumpleaños: {cumpleTexto(fechaNacimiento)}
             </p>
           )}
+          {fechaNacimiento && (
+            <p className="mt-1 text-sm text-muted">
+              Tienes{" "}
+              <strong className="text-wine">
+                {DESCUENTO_CUMPLE}% de descuento
+              </strong>{" "}
+              en una cita de tu mes cumpleañero. Tú eliges en cuál cita usarlo.
+            </p>
+          )}
           {esMesCumple && (
             <div className="mt-3 rounded-xl border border-wine/30 bg-wine/10 px-4 py-3">
               <p className="flex items-center gap-2 text-base font-bold text-wine">

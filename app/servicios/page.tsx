@@ -21,7 +21,7 @@ function FilaServicio({
 }) {
   return (
     <div className="px-5 py-4">
-      <div className="flex items-center justify-between gap-4">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
         <div>
           <div className="font-medium text-ink">
             {usarEtiqueta ? s.etiqueta : s.nombre}
@@ -34,13 +34,13 @@ function FilaServicio({
             {s.duracion}
           </div>
         </div>
-        <div className="flex shrink-0 items-center gap-3">
-          <div className="text-right text-base font-bold text-wine">
+        <div className="flex shrink-0 items-center justify-between gap-3 sm:justify-end">
+          <div className="text-base font-bold text-wine">
             {s.precioTexto ?? `$${s.precio}`}
           </div>
           <Link
             href={`/reservar?servicio=${encodeURIComponent(s.nombre)}`}
-            className="rounded-full bg-wine px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-wine-light"
+            className="whitespace-nowrap rounded-full bg-wine px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-wine-light"
           >
             Reservar
           </Link>
@@ -96,7 +96,13 @@ export default function ServiciosPage() {
           >
             <summary className="flex cursor-pointer list-none items-center justify-between gap-4 bg-beige/60 px-5 py-4 font-display text-2xl font-bold text-wine transition-colors hover:bg-beige [&::-webkit-details-marker]:hidden">
               {cat}
-              <ChevronIcon className="h-5 w-5 shrink-0 transition-transform group-open:rotate-180" />
+              <span className="relative flex h-6 w-6 shrink-0 items-center justify-center">
+                <span
+                  aria-hidden="true"
+                  className="animate-pista pointer-events-none absolute inset-0 rounded-full bg-wine group-open:hidden"
+                />
+                <ChevronIcon className="relative h-5 w-5 transition-transform group-open:rotate-180" />
+              </span>
             </summary>
             <div className="divide-y divide-line border-t border-line">
               {entradas.map((e) =>
@@ -110,7 +116,13 @@ export default function ServiciosPage() {
                   >
                     <summary className="flex cursor-pointer list-none items-center justify-between gap-4 px-5 py-4 font-medium text-ink transition-colors hover:bg-beige/40 [&::-webkit-details-marker]:hidden">
                       {e.grupo}
-                      <ChevronIcon className="h-4 w-4 shrink-0 text-wine transition-transform group-open/sub:rotate-180" />
+                      <span className="relative flex h-5 w-5 shrink-0 items-center justify-center">
+                        <span
+                          aria-hidden="true"
+                          className="animate-pista pointer-events-none absolute inset-0 rounded-full bg-wine group-open/sub:hidden"
+                        />
+                        <ChevronIcon className="relative h-4 w-4 text-wine transition-transform group-open/sub:rotate-180" />
+                      </span>
                     </summary>
                     <div className="divide-y divide-line border-t border-line bg-beige/30">
                       {e.items.map((s) => (
