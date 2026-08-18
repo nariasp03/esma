@@ -1,7 +1,7 @@
 import { nombreDia, formatearFecha } from "@/app/lib/disponibilidad";
 
 // Avisos por WhatsApp al administrador usando CallMeBot (gratis). Requiere:
-//   CALLMEBOT_PHONE  → número que autorizó el bot (con lada, ej. 5214491863483)
+//   CALLMEBOT_PHONE  → número que autorizó el bot, formato 52 + 1 + 10 dígitos
 //   CALLMEBOT_APIKEY → la API key que da CallMeBot al activarlo
 // Si no están configuradas, simplemente no hace nada (no rompe la operación).
 
