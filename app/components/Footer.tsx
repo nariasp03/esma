@@ -2,13 +2,18 @@
 
 import { usePathname } from "next/navigation";
 import { negocio } from "@/app/lib/servicios";
+import { horarioResumen } from "@/app/lib/disponibilidad";
 import InstagramIcon from "./InstagramIcon";
 import WhatsAppIcon from "./WhatsAppIcon";
+import ClockIcon from "./ClockIcon";
 
 export default function Footer() {
   const pathname = usePathname();
   // En la página de reservas el footer va en tinto (vino); en el resto, blanco.
   const dark = pathname?.startsWith("/reservar") ?? false;
+  // Los horarios salen de HORARIOS (disponibilidad.ts), la misma fuente que usa
+  // el calendario de reservas, para que nunca se contradigan.
+  const horarios = horarioResumen();
 
   return (
     <footer
@@ -16,7 +21,7 @@ export default function Footer() {
         dark ? "bg-wine-dark text-white" : "border-t border-line bg-white text-ink"
       }`}
     >
-      <div className="mx-auto grid max-w-6xl gap-8 px-6 py-12 sm:grid-cols-3">
+      <div className="mx-auto grid max-w-6xl gap-8 px-6 py-12 sm:grid-cols-2 lg:grid-cols-4">
         <div>
           <div
             className={`font-display text-2xl font-bold ${dark ? "text-white" : "text-wine"}`}
@@ -54,8 +59,55 @@ export default function Footer() {
           >
             Ver en el mapa →
           </a>
-          <p className={`mt-2 text-sm ${dark ? "text-white/70" : "text-muted"}`}>
-            Sólo con cita en el local.
+        </div>
+
+        <div>
+          <h3
+            className={`font-display text-sm font-bold uppercase tracking-wide ${
+              dark ? "text-beige-dark" : "text-wine"
+            }`}
+          >
+            Horarios
+          </h3>
+          <ul className="mt-3 space-y-1">
+            {horarios.map((h) => (
+              <li
+                key={h.dias}
+                className={`flex justify-between gap-3 text-sm ${
+                  dark ? "text-white/80" : "text-ink"
+                }`}
+              >
+                <span>{h.dias}</span>
+                <span
+                  className={
+                    h.horas
+                      ? "whitespace-nowrap font-medium"
+                      : dark
+                        ? "text-white/50"
+                        : "text-muted"
+                  }
+                >
+                  {h.horas ?? "Cerrado"}
+                </span>
+              </li>
+            ))}
+          </ul>
+          <p
+            className={`mt-3 flex items-start gap-2 rounded-xl px-3 py-2 text-sm ${
+              dark
+                ? "bg-white/10 text-white/90"
+                : "border border-wine/30 bg-wine/5 text-ink"
+            }`}
+          >
+            <ClockIcon
+              className={`mt-0.5 h-4 w-4 shrink-0 ${dark ? "text-beige-dark" : "text-wine"}`}
+            />
+            <span>
+              <strong className={dark ? "text-white" : "text-wine"}>
+                Atendemos únicamente con cita previa.
+              </strong>{" "}
+              Reserva tu lugar en el sitio; no atendemos sin cita.
+            </span>
           </p>
         </div>
 

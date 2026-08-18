@@ -52,6 +52,38 @@ export function nombreDia(fechaStr: string): string {
   return DIAS[parseFecha(fechaStr).getDay()];
 }
 
+// Resumen de los horarios para mostrarlo (por ejemplo en el footer). Agrupa los
+// días seguidos que abren a la misma hora, para no repetir siete renglones:
+//   [{ dias: "Lunes a Miércoles", horas: "10:00 - 15:00" }, ...]
+// Se calcula desde HORARIOS, así que si cambian los horarios el texto cambia
+// solo y nunca puede contradecir lo que ofrece el calendario de reservas.
+export function horarioResumen(): { dias: string; horas: string | null }[] {
+  const orden = [1, 2, 3, 4, 5, 6, 0]; // de lunes a domingo
+  const clave = (d: number) => {
+    const h = HORARIOS[d];
+    return h ? `${h.inicio}-${h.fin}` : "cerrado";
+  };
+
+  const grupos: { dias: number[]; horas: string | null }[] = [];
+  for (const dia of orden) {
+    const ultimo = grupos[grupos.length - 1];
+    const h = HORARIOS[dia];
+    if (ultimo && clave(dia) === clave(ultimo.dias[ultimo.dias.length - 1])) {
+      ultimo.dias.push(dia);
+    } else {
+      grupos.push({ dias: [dia], horas: h ? `${h.inicio} - ${h.fin}` : null });
+    }
+  }
+
+  return grupos.map((g) => ({
+    dias:
+      g.dias.length === 1
+        ? DIAS[g.dias[0]]
+        : `${DIAS[g.dias[0]]} a ${DIAS[g.dias[g.dias.length - 1]]}`,
+    horas: g.horas,
+  }));
+}
+
 // Genera las horas de inicio disponibles para un día, según la duración total
 // del servicio. Por ahora asume el día vacío; cuando exista la base de datos,
 // se quitarán aquí los horarios ya ocupados (respetando el BUFFER_MIN).
